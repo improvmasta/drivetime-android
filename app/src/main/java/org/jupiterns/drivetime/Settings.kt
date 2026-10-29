@@ -37,9 +37,9 @@ class Settings(context: Context) {
         get() = normalizeServerUrl(prefs.getString("server_url", ""))
         set(v) = prefs.edit().putString("server_url", normalizeServerUrl(v)).apply()
 
-    /** True when a server is configured (server mode); false = standalone/local mode. */
+    /** The old sync server is retired. Keep stored pairing values for backup compatibility. */
     val hasServer: Boolean
-        get() = serverUrl.isNotBlank()
+        get() = false
 
     /** Master switch for server sync (the SPA's Server card toggle): off disables a
      *  configured server — the app runs standalone — WITHOUT clearing the URL/token,
@@ -679,12 +679,9 @@ class Settings(context: Context) {
             else -> ""
         }
 
-    /** A *usable* server is configured AND enabled: a URL plus a credential (device
-     *  token, or the legacy username+password), with [serverEnabled] on. False ⇒
-     *  standalone/local mode. */
+    /** All new builds run locally, including upgrades from a previously paired phone. */
     val isConfigured: Boolean
-        get() = serverEnabled && serverUrl.isNotBlank() &&
-            (deviceToken.isNotBlank() || (username.isNotBlank() && password.isNotBlank()))
+        get() = false
 
     companion object {
         val BACKUP_SCHEDULES = setOf("off", "daily", "weekly", "drive")

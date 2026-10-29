@@ -8,7 +8,7 @@
 #
 # Two loops, and only one needs this script:
 #
-#   SPA / UI work   → NO build. Start the Vite dev server (in ../drivetime), install once with
+#   SPA / UI work   → NO build. Start the Vite dev server (in web/), install once with
 #                     --dev, and every Svelte edit hot-reloads in the emulator. Nearly all UI
 #                     iteration lives here; you should rarely re-run this.
 #   Kotlin work     → needs a real compile. That's this.
@@ -78,7 +78,7 @@ if [ "$BUILD_DEV" = "1" ]; then
   DEV_URL="http://$DEV_HOST:$DEV_PORT"
   ARGS+=("-PdevServer=$DEV_URL")
   echo "[dev] shell → $DEV_URL  (live SPA)"
-  echo "[dev] start it if it isn't up:  cd ../drivetime && npm --prefix frontend run dev"
+  echo "[dev] start it if it isn't up:  npm --prefix web run dev"
 else
   echo "[dev] shell → bundled SPA snapshot (app/src/main/assets/web)"
 fi

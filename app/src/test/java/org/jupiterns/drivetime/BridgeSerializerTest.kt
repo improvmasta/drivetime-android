@@ -167,8 +167,8 @@ class BridgeSerializerTest {
         s.deviceToken = "tok"
 
         val json = BridgeSerializer.settings(s)
-        assertTrue(json.getBoolean("isConfigured"))
-        assertFalse(json.getBoolean("standalone"))
+        assertFalse(json.getBoolean("isConfigured"))
+        assertTrue(json.getBoolean("standalone"))
     }
 
     @Test fun theEditableTrackerValuesAreTheOnesActuallyStored() {

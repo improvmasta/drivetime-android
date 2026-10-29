@@ -103,10 +103,9 @@ A quiet notification when a drive lands, ready to tag. A heads-up when a gas sto
 drive into two so you can merge them back. A weekly nudge about untagged miles. Every one of
 them is optional, and every one of them is a single tap away from being handled.
 
-🔄 **Updates itself.**
-No app-store dance. When a new version lands, drivetime offers a one-tap update and keeps
-every setting and every drive. Updates come from this repo's public GitHub releases, so they
-reach you whether or not you ever configure a server.
+🔄 **Updates through Google Play.**
+New builds arrive through the Play internal testing track; your drives and settings stay on
+the phone across updates.
 
 <!-- SCREENSHOT · drive detail — speed-heatmapped map + speed chart. Uncomment when added:
 <p align="center">
@@ -128,18 +127,14 @@ folder of your choosing, pick a schedule — daily, weekly, or after every drive
 keeps a rolling set of restorable snapshots. Everything is in there: drives, tags, places,
 vehicles, settings. Restoring onto a new phone puts it all back exactly as it was.
 
-**Want your drives on your laptop too?** Pair a server you host yourself by scanning a QR
-code, and drivetime will sync both ways — while still working perfectly when there's no
-signal. Sync is something you *choose*, never a fee you're forced to pay to reach your own
-data.
+The former sync server and web dashboard have been retired. A copy of the old server database
+is archived separately; ongoing history and backups belong to the phone.
 
 ---
 
 ## Get driving in under a minute
 
-1. **Install it** — grab the latest APK from this repo's
-   [Releases](https://github.com/improvmasta/drivetime-android/releases/latest) page. Approve
-   the install once; every update after that installs itself.
+1. **Install it** from the Google Play internal testing track.
 2. **Follow the setup walkthrough.** It opens by itself the first time and takes about a
    minute: grant location, tell it about your car, choose a backup, done.
 3. **Drive.** That's it — there is no third step.
@@ -168,8 +163,7 @@ copy-paste recipes. The same cheat-sheet lives in the app under *Settings → Ad
 Automation*.
 
 Building on it? [CLAUDE.md](CLAUDE.md) is the architecture orientation — how it's wired, how
-it ships, and what's next. The web app and optional server live in the sibling
-[drivetime](https://github.com/improvmasta/drivetime) repo.
+it ships, and what's next. The Svelte UI source lives in this repo's `web/` directory.
 
 ---
 

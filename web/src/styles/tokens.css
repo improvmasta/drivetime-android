@@ -1,0 +1,387 @@
+/* drivetime design tokens — "Cockpit": a cyan-on-slate instrument panel (dark), the same
+   panel dropped to true black (OLED), and a cool bright-panel light companion. Barlow numerals.
+   System-aware: theme.js sets
+   data-theme="light"|"dark"|"oled" for an explicit choice, or removes it for "system"
+   so the media query decides ("system" dark resolves to the *dark* panel, never OLED —
+   true black is a deliberate choice, not something the OS should pick for you).
+   Every component reads only these variables. */
+
+:root {
+  /* the page paints both schemes; theme.js pins this to the active choice so the Android
+     WebView's algorithmic darkening honours our theme instead of overriding it */
+  color-scheme: light dark;
+  /* ---- dark (default) — cyan accent on a lifted slate instrument panel ---- */
+  --bg: #0f141b;
+  --bg-grad: none;
+  --surface-1: #161d26;
+  --surface-2: #1d2530;
+  --surface-3: #262f3c;
+  --border: #2a3340;
+  --border-strong: #3d4959;
+  /* TEXT TIERS — one ramp, used by role:
+     --text      primary: titles, route names, key numbers (high contrast).
+     --text-dim  secondary: body copy, data columns, ALL labels/table headers.
+     --text-mut  meta only: timestamps, units, counts, captions, placeholders.
+
+     --text-mut is the DIMMEST tier, not an INVISIBLE one. It used to be #616e7e, which
+     scored 2.60–3.26:1 on the dark surfaces — under the 4.5:1 AA floor on every surface in
+     every theme, which is why row meta and notification endpoints were unreadable. It now
+     clears 4.5:1 on surface-1/2/3 in all three themes (worst case 4.54:1 on dark surface-3)
+     while staying clearly below --text-dim. Don't darken it back. */
+  --text: #ffffff;
+  --text-dim: #9fadbd;
+  --text-mut: #8a97a6;
+  --accent: #56c8ff;
+  --accent-strong: #8ad8ff;
+  --accent-soft: rgba(86, 200, 255, 0.14);
+  /* bright cyan fills need dark text */
+  --accent-contrast: #04121c;
+  --good: #2ee6a8;
+  --good-soft: rgba(46, 230, 168, 0.15);
+  --warn: #ffb340;
+  --warn-soft: rgba(255, 179, 64, 0.14);
+  --bad: #ff5d6e;
+  --bad-soft: rgba(255, 93, 110, 0.15);
+  --shadow-color: rgba(0, 0, 0, 0.5);
+  --map-overlay: rgba(15, 20, 27, 0.66);
+
+  /* speed bands (cool = slow → warm = fast, distinct on the dark panel) */
+  --band-stopped: #5a6675;
+  --band-local: #56c8ff;
+  --band-surface: #2ee6a8;
+  --band-arterial: #ffb340;
+  --band-highway: #ff5d6e;
+
+  /* ---- type — Inter throughout; only the Drives/Mileage place names keep Barlow
+     (from California highway signage), so route names are the one distinctive voice ---- */
+  --font-ui: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --font-display: var(--font-ui);
+  /* the mobile app-bar title — Manrope 700, deliberately NOT the page's Inter, so the
+     header reads as chrome rather than content (App.svelte .section-label). */
+  --font-head: 'Manrope', var(--font-ui);
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  --font-num: var(--font-ui);
+  --font-stat: var(--font-ui);
+  /* place names in the Drives + Mileage lists — the lone Barlow accent */
+  --font-place: 'Barlow', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --fs-11: 0.6875rem;
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-14: 0.875rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-20: 1.25rem;
+  --fs-22: 1.375rem;
+  --fs-26: 1.625rem;
+  --fs-29: 1.8125rem;
+  --fs-34: 2.125rem;
+  --fs-46: 2.875rem;
+
+  /* ---- weight ladder — use these tokens, not raw numbers ----
+     normal body · medium UI controls/labels · semibold values/titles · bold headings.
+     Static weights 400/500/600/700 (shared by Inter and the Barlow place accent). */
+  --fw-normal: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* ---- space / radius / elevation / motion ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 48px;
+  /* instrument (C2): tight radii; pills become 8px rounded-rects. One knob per size. */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-pill: 8px;
+  /* layered (D2): shadows now carry card separation (borders go transparent), so softer/larger */
+  --sh-sm: 0 1px 2px var(--shadow-color);
+  --sh-md: 0 6px 20px var(--shadow-color);
+  --sh-lg: 0 20px 56px var(--shadow-color);
+  /* subtle amber accent glow behind hero/stat cards (E4) */
+  --hero-grad: radial-gradient(
+    120% 160% at 0% 0%,
+    color-mix(in srgb, var(--accent) 9%, var(--surface-1)),
+    var(--surface-1) 60%
+  );
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --maxw: 1180px;
+  --bp: 720px;
+
+  /* ---- instrument surfaces (the live drive HUD) ----------------------------------------
+     A recessed WELL for readouts, a lit FACE for the panel itself, and the two knobs that
+     make the difference between themes real rather than cosmetic:
+
+     --glow  how much a lit surface is allowed to bloom. 0 in light, because light is not
+             dark-with-the-lights-on: a glow on a white panel is just a smudge.
+     --rim   the top highlight. White at 7% over slate reads as a machined edge; over white
+             it needs to be near-opaque to read at all.
+
+     --cast-ground / --cast-shade / --cast-blur back the HUD's blur over the app. They exist
+     per theme for the reason the whole set does: the panel's GROUND composited over the list
+     DARKENS a dark list (so it reads instantly) and does nothing whatsoever to a white one —
+     white at 55% over white is a no-op. The SHADE is what says "recessed", so it is a dim, and
+     light needs a heavier blur to make up for having no darkness to spend.
+
+     The three multiply, so they cannot be tuned one at a time. Ground is the dominant term:
+     it is what decides how much of the list survives at all, and the shade only has a job on
+     the grounds that are too pale to dim on their own. Past roughly 90% total, nothing is
+     legible but the blur still smears the highlights that survive — a field of blobs, which is
+     the worst of both and is what OLED shipped as. Either the list reads behind glass, or the
+     ground is opaque and there is no list. Anything between is the blobs. */
+  --well: linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, var(--surface-2)), var(--surface-2));
+  --well-inset: inset 0 2px 5px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --face-grad: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 5%, var(--surface-2)) 0%,
+    var(--surface-1) 46%,
+    color-mix(in srgb, var(--bg) 55%, var(--surface-1)) 100%
+  );
+  --glow: 0.85;
+  --rim: rgba(255, 255, 255, 0.07);
+  /* the speed heat ramp: nothing below the redline, then amber → red */
+  --heat-1: #ffc061;
+  --heat-2: #ff5a3c;
+  --cast-ground: 88%;
+  --cast-shade: rgba(0, 0, 0, 0.3);
+  --cast-blur: 10px;
+}
+
+/* OLED — the same panel with the backlight off: true black, so an OLED screen actually powers
+   those pixels down. Only the substrate changes (bg/surfaces/borders/shadow); the accent, text
+   ramp, and speed bands are shared with dark, so nothing else in the app needs to know. */
+:root[data-theme='oled'],
+:root[data-theme='oled'] body {
+  --bg: #000000;
+  --surface-1: #0c0f14;
+  --surface-2: #12161d;
+  --surface-3: #1b212b;
+  --border: #1e242e;
+  --border-strong: #333c48;
+  --shadow-color: rgba(0, 0, 0, 0.6);
+  --map-overlay: rgba(0, 0, 0, 0.62);
+  /* instrument: true black has more darkness to spend, so the well sinks further and the face
+     bottoms out at #000. */
+  --well: linear-gradient(180deg, #06080b, #12161d);
+  --well-inset: inset 0 2px 5px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --face-grad: linear-gradient(180deg, #12161d 0%, #0c0f14 46%, #000000 100%);
+  --glow: 1;
+  --rim: rgba(255, 255, 255, 0.06);
+  /* THE CAST COMMITS. Every other theme frosts the app; OLED covers it, and that is the only
+     honest answer here. This ground is #000 — it needs no help to dim, so leaning "harder on
+     shade than blur" (a 46% black dim ON TOP of an 88% black ground) was spending a second
+     darkening pass on a surface that was already the darkest one we have. It totalled ~94%:
+     far past legible, but not opaque, so the ~6% that survived was white text smeared by a
+     10px blur into a field of glowing blobs under the panel.
+     Opaque is also what this theme IS — "the backlight off", the pixels actually powered down.
+     So: no shade to stack, and no blur, because there is nothing left behind it to blur. */
+  --cast-ground: 100%;
+  --cast-shade: transparent;
+  --cast-blur: 0;
+}
+
+/* light tokens — "Cockpit" cool bright panel, deep cyan-blue ink accent */
+:root[data-theme='light'],
+:root[data-theme='light'] body {
+  --bg: #eef2f8;
+  --bg-grad: none;
+  --surface-1: #ffffff;
+  --surface-2: #e7ecf3;
+  --surface-3: #dce3ec;
+  --border: #dde3ec;
+  --border-strong: #c2ccd8;
+  --text: #0a0e14;
+  --text-dim: #47535f;
+  --text-mut: #5b656f;
+  /* deep cyan-blue so accent text + white-on-accent fills clear WCAG AA 4.5:1 on white
+     (the swatch cyan #56c8ff is fill-only in light; too pale as ink) */
+  --accent: #1668a0;
+  --accent-strong: #0f5f96;
+  --accent-soft: rgba(22, 104, 160, 0.12);
+  --accent-contrast: #ffffff;
+  --good: #12805a;
+  --good-soft: rgba(18, 128, 90, 0.12);
+  --warn: #8a6a10;
+  --warn-soft: rgba(138, 106, 16, 0.12);
+  --bad: #cc2f42;
+  --bad-soft: rgba(204, 47, 66, 0.12);
+  --shadow-color: rgba(20, 30, 50, 0.12);
+  --map-overlay: rgba(255, 255, 255, 0.66);
+  --band-stopped: #8b95a2;
+  --band-local: #1668a0;
+  --band-surface: #12805a;
+  --band-arterial: #8a6a10;
+  --band-highway: #cc2f42;
+  /* instrument, light. --glow 0 and a near-opaque --rim: on a white face a bloom is a smudge
+     and a 7%-white edge is invisible. The cast trades darkness for blur (14px) and dims with
+     a cool shade, because tinting white over white changes nothing — that is exactly why the
+     blur "wasn't there" in light mode. Keep these two blocks in step: a user on system-light
+     who never touched the toggle lands in the media query, not here. */
+  --well: linear-gradient(180deg, #e3e9f2, #eef2f8);
+  --well-inset: inset 0 2px 4px rgba(20, 30, 50, 0.09), inset 0 0 0 1px rgba(20, 30, 50, 0.04);
+  --face-grad: linear-gradient(180deg, #ffffff 0%, #ffffff 52%, #f4f7fb 100%);
+  --glow: 0;
+  --rim: rgba(255, 255, 255, 0.9);
+  --heat-1: #b87400;
+  --heat-2: #c2352a;
+  --cast-ground: 88%;
+  --cast-shade: rgba(22, 32, 54, 0.15);
+  --cast-blur: 14px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg: #eef2f8;
+    --bg-grad: none;
+    --surface-1: #ffffff;
+    --surface-2: #e7ecf3;
+    --surface-3: #dce3ec;
+    --border: #dde3ec;
+    --border-strong: #c2ccd8;
+    --text: #0a0e14;
+    --text-dim: #47535f;
+    --text-mut: #5b656f;
+    --accent: #1668a0;
+    --accent-strong: #0f5f96;
+    --accent-soft: rgba(22, 104, 160, 0.12);
+    --accent-contrast: #ffffff;
+    --good: #12805a;
+    --good-soft: rgba(18, 128, 90, 0.12);
+    --warn: #8a6a10;
+    --warn-soft: rgba(138, 106, 16, 0.12);
+    --bad: #cc2f42;
+    --bad-soft: rgba(204, 47, 66, 0.12);
+    --shadow-color: rgba(20, 30, 50, 0.12);
+    --map-overlay: rgba(255, 255, 255, 0.66);
+    --band-stopped: #8b95a2;
+    --band-local: #1668a0;
+    --band-surface: #12805a;
+    --band-arterial: #8a6a10;
+    --band-highway: #cc2f42;
+  /* instrument, light. --glow 0 and a near-opaque --rim: on a white face a bloom is a smudge
+     and a 7%-white edge is invisible. The cast trades darkness for blur (14px) and dims with
+     a cool shade, because tinting white over white changes nothing — that is exactly why the
+     blur "wasn't there" in light mode. Keep these two blocks in step: a user on system-light
+     who never touched the toggle lands in the media query, not here. */
+  --well: linear-gradient(180deg, #e3e9f2, #eef2f8);
+  --well-inset: inset 0 2px 4px rgba(20, 30, 50, 0.09), inset 0 0 0 1px rgba(20, 30, 50, 0.04);
+  --face-grad: linear-gradient(180deg, #ffffff 0%, #ffffff 52%, #f4f7fb 100%);
+  --glow: 0;
+  --rim: rgba(255, 255, 255, 0.9);
+  --heat-1: #b87400;
+  --heat-2: #c2352a;
+  --cast-ground: 88%;
+  --cast-shade: rgba(22, 32, 54, 0.15);
+  --cast-blur: 14px;
+  }
+}
+
+/* ---- the driving panel's own theme (Screen → Driving panel theme) --------------------------
+   The live HUD may wear a theme the app is not wearing: a dark cluster over a light app is the
+   night-driving case, and it is the whole point of the control. So these carry a FULL palette,
+   not a substrate patch — the panel is a token scope, and anything it leaves undeclared falls
+   through to the app's, which is how you get white text on a white face.
+
+   `data-pt="app"` declares nothing on purpose: inheriting IS the app option.
+
+   Global (not component-scoped) because Svelte would mangle the attribute selectors, and
+   because the values must stay identical to the :root/[data-theme] blocks above — if you
+   retune a palette up there, retune it here. */
+[data-pt='dark'],
+[data-pt='oled'] {
+  --bg: #0f141b;
+  --surface-1: #161d26;
+  --surface-2: #1d2530;
+  --surface-3: #262f3c;
+  --border: #2a3340;
+  --border-strong: #3d4959;
+  --text: #ffffff;
+  --text-dim: #9fadbd;
+  --text-mut: #8a97a6;
+  --accent: #56c8ff;
+  --accent-strong: #8ad8ff;
+  --accent-soft: rgba(86, 200, 255, 0.14);
+  --accent-contrast: #04121c;
+  --good: #2ee6a8;
+  --good-soft: rgba(46, 230, 168, 0.15);
+  --warn: #ffb340;
+  --warn-soft: rgba(255, 179, 64, 0.14);
+  --bad: #ff5d6e;
+  --bad-soft: rgba(255, 93, 110, 0.15);
+  --shadow-color: rgba(0, 0, 0, 0.5);
+  --well: linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, var(--surface-2)), var(--surface-2));
+  --well-inset: inset 0 2px 5px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --face-grad: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 5%, var(--surface-2)) 0%,
+    var(--surface-1) 46%,
+    color-mix(in srgb, var(--bg) 55%, var(--surface-1)) 100%
+  );
+  --glow: 0.85;
+  --rim: rgba(255, 255, 255, 0.07);
+  --heat-1: #ffc061;
+  --heat-2: #ff5a3c;
+  --cast-ground: 88%;
+  --cast-shade: rgba(0, 0, 0, 0.3);
+  --cast-blur: 10px;
+}
+
+/* OLED = the dark panel above with the backlight off; only the substrate moves. */
+[data-pt='oled'] {
+  --bg: #000000;
+  --surface-1: #0c0f14;
+  --surface-2: #12161d;
+  --surface-3: #1b212b;
+  --border: #1e242e;
+  --border-strong: #333c48;
+  --shadow-color: rgba(0, 0, 0, 0.6);
+  --well: linear-gradient(180deg, #06080b, #12161d);
+  --well-inset: inset 0 2px 5px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --face-grad: linear-gradient(180deg, #12161d 0%, #0c0f14 46%, #000000 100%);
+  --glow: 1;
+  --rim: rgba(255, 255, 255, 0.06);
+  /* the cast commits — see :root[data-theme='oled'] for why. Keep the two in step. */
+  --cast-ground: 100%;
+  --cast-shade: transparent;
+  --cast-blur: 0;
+}
+
+[data-pt='light'] {
+  --bg: #eef2f8;
+  --surface-1: #ffffff;
+  --surface-2: #e7ecf3;
+  --surface-3: #dce3ec;
+  --border: #dde3ec;
+  --border-strong: #c2ccd8;
+  --text: #0a0e14;
+  --text-dim: #47535f;
+  --text-mut: #5b656f;
+  --accent: #1668a0;
+  --accent-strong: #0f5f96;
+  --accent-soft: rgba(22, 104, 160, 0.12);
+  --accent-contrast: #ffffff;
+  --good: #12805a;
+  --good-soft: rgba(18, 128, 90, 0.12);
+  --warn: #8a6a10;
+  --warn-soft: rgba(138, 106, 16, 0.12);
+  --bad: #cc2f42;
+  --bad-soft: rgba(204, 47, 66, 0.12);
+  --shadow-color: rgba(20, 30, 50, 0.12);
+  --well: linear-gradient(180deg, #e3e9f2, #eef2f8);
+  --well-inset: inset 0 2px 4px rgba(20, 30, 50, 0.09), inset 0 0 0 1px rgba(20, 30, 50, 0.04);
+  --face-grad: linear-gradient(180deg, #ffffff 0%, #ffffff 52%, #f4f7fb 100%);
+  --glow: 0;
+  --rim: rgba(255, 255, 255, 0.9);
+  --heat-1: #b87400;
+  --heat-2: #c2352a;
+  --cast-ground: 88%;
+  --cast-shade: rgba(22, 32, 54, 0.15);
+  --cast-blur: 14px;
+}

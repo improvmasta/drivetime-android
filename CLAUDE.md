@@ -1,14 +1,11 @@
 # drivetime-android — Claude Context
 
-The native Android shell for **drivetime**: a two-tier GPS logger + OBD-II reader that also
-hosts the drivetime SPA in a WebView. This repo is the **product** — the APK is what the user
-actually runs. The website (`drivetime.jupiterns.org`) is a convenience view of an *optional*
-support server.
+The Drivetime Android app and its Svelte UI. The app runs locally; the former web server is
+retired. The Svelte source is in `web/`, and the bundled snapshot is in
+`app/src/main/assets/web/`.
 
-Sibling repo: `/home/lindsay/drivetime` (SPA + FastAPI backend). Read its `NATIVE_APP.md`
-(shell architecture), `LOCAL_FIRST.md` (why the app bundles its own web snapshot + the
-offline model), and `AUTH.md` (device-token pairing) before touching the bridge, auth, or
-sync. (`STANDALONE.md` is now just the sealed-rebuild-window invariant + open items.)
+Read `DEVELOPMENT.md` for the current single-repo workflow. The retired
+`/home/lindsay/drivetime` repo remains in Git history for old server design details.
 
 ## Behavior
 
@@ -21,8 +18,8 @@ sync. (`STANDALONE.md` is now just the sealed-rebuild-window invariant + open it
 1. **Robustness** — it must never silently stop logging. "The app quietly stopped" is the #1
    bug class; boot restart, the watchdog, OEM battery deep-links, and the kill-detector all
    exist to serve this.
-2. **Standalone** — the phone is the product. The server is optional support (backup + heavy
-   map enrichment). Nothing user-facing may *require* one.
+2. **Standalone** — the phone is the product. Keep the app usable without a server. Phone
+   backups go to a selected folder or the user's own Google Drive.
 3. **External control** — the app is a controllable instrument, not a walled garden. Every
    action is reachable from a shortcut, intent, or broadcast, so Samsung Modes & Routines
    (or Tasker / HA) can be the brain. There is deliberately **no in-app "modes" manager**.
@@ -141,20 +138,20 @@ interval since its last beat is downtime we can state as fact. A late beat still
 because the same process wrote both ends of it. Outages land in `web_health.jsonl` as `down` rows
 (with a cause: `killed`/`system` are faults, `stop`/`reboot` are not) plus `cond` rows for
 transitions in what the tracker needs (location off, permission revoked, power saver). The SPA
-drains them over `pullHealth` (`drivetime/frontend/src/lib/health.js`). Nothing may read a gap in
+drains them over `pullHealth` (`web/src/lib/health.js`). Nothing may read a gap in
 the fixes as a failure — read the ledger.
 
 ## The web assets are generated — never hand-edit them
 
 `app/src/main/assets/web/` is a **committed build artifact**, not source. Its source lives in
-`drivetime/frontend/`. To refresh it:
+`web/`. To refresh it:
 
 ```bash
-cd /home/lindsay/drivetime && ./sync-web-to-android.sh
+cd /home/lindsay/drivetime-android && ./sync-web.sh
 ```
 
 Editing files under `assets/web/` directly is always wrong — the next sync silently overwrites
-it, and the website and the phone drift apart.
+it.
 
 ## The loop: emulator first, Play on command
 
@@ -162,32 +159,28 @@ it, and the website and the phone drift apart.
 has the setup. The two steps are different actions with different triggers:
 
 1. **See it on the emulator (always, first — no ship, no commit).**
-   - **SPA / UI change** (`drivetime/frontend/`): run the Vite dev server and `./dev.sh --dev`
+   - **SPA / UI change** (`web/`): run the Vite dev server and `./dev.sh --dev`
      once; edits then hot-reload live. No build, no sync. Fastest loop.
    - **Kotlin / native change**: `./dev.sh` rebuilds + installs the real bundled APK.
-   - **Caveat that bit us:** `--dev` serves the SPA from the *server's* origin, so the app runs
-     as the web dashboard — server-bound, login-walled, not standalone. Anything touching
-     standalone / offline / pairing / the app's own data must be checked on a plain `./dev.sh`
-     build (bundled snapshot), not `--dev`.
+   - Check local data and backups on a plain `./dev.sh` build (bundled snapshot).
 
-2. **Bundle the change into the app (before shipping, not before testing).** A `drivetime/frontend/`
-   change only becomes permanent in the app when `drivetime`'s `./sync-web-to-android.sh` refreshes
+2. **Bundle the change into the app (before shipping, not before testing).** A `web/`
+   change only becomes permanent in the app when `./sync-web.sh` refreshes
    `app/src/main/assets/web/` here. A dirty `assets/web/` is the correct, expected state — the app
    carries the change, ready to ship. **Do not** run `ship.sh` just to tidy it up.
 
-3. **Ship to Play (only on explicit instruction).** Both repos, ending on Play's internal track:
+3. **Ship to Play (only on explicit instruction).** One repo, ending on Play's internal track:
 
    ```bash
-   cd /home/lindsay/drivetime && SHIP_TOOL=claude bash ship.sh "msg"   # 1. drivetime: commit+push
-   ./sync-web-to-android.sh                                            # 2. re-sync if changed since
-   cd ../drivetime-android && SHIP_TOOL=claude bash ship.sh "msg"      # 3. local build+test gate, push
+   cd /home/lindsay/drivetime-android
+   ./sync-web.sh
+   SHIP_TOOL=claude bash ship.sh "msg"   # local build+test gate, push
    ```
 
    Step 3 builds + runs the unit tests locally as a gate (this host has the toolchain — EMULATOR.md)
    before pushing; CI then uploads the AAB to Play's **internal track**, the only channel. Nothing
    to publish and nothing to wait for — the in-app updater is deleted, so `/dl`, `publish-apk.sh`
-   and the CI GitHub release are gone (see Distribution). Shipping `drivetime` alone leaves the
-   phone on the old snapshot — the #1 way a "fixed" bug survives a ship. Docs/CI-only commits that
+   and the CI GitHub release are gone (see Distribution). Docs/CI-only commits that
    compile nothing can skip the gate with `SHIP_SKIP_GATE=1`.
 
 Verify on the emulator/phone, not just a browser: touch targets, the hardware BACK button (shell

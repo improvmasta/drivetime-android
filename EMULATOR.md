@@ -13,14 +13,14 @@ There are **two loops**, and confusing them is what makes this feel harder than 
 | Change | What it takes | How long |
 |---|---|---|
 | **SPA / UI** (Svelte, CSS — nearly all visible work) | Vite dev server running + a `--dev` install → hot-reloads into the emulator | instant |
-| **SPA / UI, bundled check** (or no dev server running) | `sync-web-to-android.sh` → `./dev.sh` (builds the APK, `adb install`s it) | ~1 min |
+| **SPA / UI, bundled check** (or no dev server running) | `./sync-web.sh` → `./dev.sh` (builds the APK, `adb install`s it) | ~1 min |
 | **Kotlin / native** (logger, bridge, manifest) | a real compile → `./dev.sh` | ~1 min |
 
 > **The emulator does NOT update itself.** A code change reaches it exactly one of two ways:
 > the **Vite HMR loop** (dev server running *and* the app was installed with `./dev.sh --dev`),
 > **or** you **push a fresh APK over adb** with `./dev.sh`. If you edited files and nothing
 > changed on screen, you are in neither loop — you have not pushed the APK. For SPA edits the
-> push is `./sync-web-to-android.sh` (rebuild the bundled snapshot) then `./dev.sh` (`adb
+> push is `./sync-web.sh` (rebuild the bundled snapshot) then `./dev.sh` (`adb
 > install`). This is the default when working from an agent/CLI that isn't babysitting a Vite
 > server.
 
@@ -88,17 +88,17 @@ running.)
 **2. LXC — start the dev server and install the shell (once):**
 
 ```bash
-cd ~/drivetime          && npm --prefix frontend run dev     # Vite on 0.0.0.0:5173
-cd ~/drivetime-android  && ./dev.sh --dev                    # build + install, pointed at Vite
+cd ~/drivetime-android && npm --prefix web run dev -- --host 0.0.0.0  # Vite on :5173
+cd ~/drivetime-android && ./dev.sh --dev                       # build + install, pointed at Vite
 ```
 
-**3. Edit `drivetime/frontend/**` and watch the emulator.** With the Vite server up and a
-`--dev` install in place, that's the whole loop — no rebuild, no `sync-web-to-android.sh`, no
+**3. Edit `web/**` and watch the emulator.** With the Vite server up and a
+`--dev` install in place, that's the whole loop — no rebuild, no `sync-web.sh`, no
 APK, no push. Kotlin changes need `./dev.sh --dev` again (or `./dev.sh --dev --watch` to rebuild
 on save).
 
 **Not running the Vite server (an agent making changes, or checking the real bundled build)?**
-Then there is no hot reload — push a fresh APK: `./sync-web-to-android.sh` (in `../drivetime`,
+Then there is no hot reload — push a fresh APK: `./sync-web.sh` (in this repo,
 rebuilds the bundled snapshot) then `./dev.sh` (builds + `adb install`s to the emulator). Skip
 this and the emulator keeps showing the previously installed APK, which is the usual cause of
 "I made the change but I don't see it."

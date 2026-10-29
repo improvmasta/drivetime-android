@@ -1,17 +1,16 @@
 # drivetime-android — Agent Instructions
 
-The native Android shell for **drivetime**: a two-tier GPS logger + OBD-II reader that also
-hosts the drivetime SPA in a WebView. This repo is the **product** — the APK is what the user
-actually runs. The website (`drivetime.jupiterns.org`) is a convenience view of an *optional*
-support server.
+The Drivetime Android app and its Svelte UI. The app runs locally; the former web server is
+retired. The Svelte source is in `web/`, and the bundled snapshot is in
+`app/src/main/assets/web/`.
 
 `CLAUDE.md` carries the same instructions; keep the two in sync.
 
 ## Read first
 
-- Sibling repo `/home/lindsay/drivetime`: `NATIVE_APP.md` (shell architecture),
-  `LOCAL_FIRST.md` (why the app bundles its own web snapshot + offline model), `AUTH.md`
-  (device-token pairing) — before touching the bridge, auth, or sync.
+- `DEVELOPMENT.md` for the current single-repo edit, bundle, emulator, and release flow.
+- The retired `/home/lindsay/drivetime` repo remains available in Git history for old
+  server design details.
 - `README.md` (the user-facing pitch), `AUTOMATION.md` (the routine/shortcut control surface),
   `EMULATOR.md` (live UI reload + running the app in an emulator).
 
@@ -25,8 +24,8 @@ support server.
 1. **Robustness** — it must never silently stop logging. "The app quietly stopped" is the #1
    bug class; boot restart, the watchdog, OEM battery deep-links, and the kill-detector all
    exist to serve this.
-2. **Standalone** — the phone is the product. The server is optional support (backup + heavy
-   map enrichment). Nothing user-facing may *require* one.
+2. **Standalone** — the phone is the product. Keep the app usable without a server. Phone
+   backups go to a selected folder or the user's own Google Drive.
 3. **External control** — the app is a controllable instrument. Every action is reachable from
    a shortcut, intent, or broadcast, so Samsung Modes & Routines (or Tasker / HA) can be the
    brain. There is deliberately **no in-app "modes" manager**.
@@ -139,9 +138,8 @@ the tracker needs (location off, permission revoked, power saver). The SPA drain
 ## The web assets are generated — never hand-edit them
 
 `app/src/main/assets/web/` is a **committed build artifact**, not source. Its source is
-`drivetime/frontend/`. Refresh it with
-`cd /home/lindsay/drivetime && ./sync-web-to-android.sh`. Editing `assets/web/` directly is
-always wrong — the next sync overwrites it and the website and phone drift apart.
+`web/`. Refresh it with `./sync-web.sh` from this repo. Editing `assets/web/` directly is
+always wrong because the next build overwrites it.
 
 ## The loop: emulator first, Play on command
 
@@ -150,19 +148,17 @@ always wrong — the next sync overwrites it and the website and phone drift apa
 
 1. **See it on the emulator (always, first — no ship, no commit).** SPA/UI change: Vite dev
    server + `./dev.sh --dev` once, then edits hot-reload live. Kotlin/native change: `./dev.sh`
-   builds + installs the bundled APK. **Caveat:** `--dev` serves the SPA from the server origin,
-   so the app runs as the web dashboard (server-bound, login-walled) — check anything
-   standalone/offline/pairing/data on a plain `./dev.sh` build instead.
-2. **Bundle it (before shipping, not before testing).** A `drivetime/frontend/` change becomes
-   permanent in the app only when `drivetime`'s `./sync-web-to-android.sh` refreshes
+   builds + installs the bundled APK. Check local data and backups on a plain `./dev.sh` build.
+2. **Bundle it (before shipping, not before testing).** A `web/` change becomes
+   permanent in the app only when `./sync-web.sh` refreshes
    `app/src/main/assets/web/` here. A dirty `assets/web/` is the correct, expected state. **Do
    not** run `ship.sh` just to clean it up.
-3. **Ship to Play (only on explicit instruction).** Both repos, ending on Play's internal track:
+3. **Ship to Play (only on explicit instruction).** One repo, ending on Play's internal track:
 
    ```bash
-   cd /home/lindsay/drivetime && bash ship.sh "msg"        # 1. drivetime: commit + push
-   ./sync-web-to-android.sh                                # 2. re-sync if changed since
-   cd ../drivetime-android && bash ship.sh "msg"           # 3. local build+test gate, then push
+   cd /home/lindsay/drivetime-android
+   ./sync-web.sh
+   bash ship.sh "msg"                # local build+test gate, then push
    ```
 
    Step 3 builds + runs the unit tests locally as a gate (toolchain on this host — EMULATOR.md)

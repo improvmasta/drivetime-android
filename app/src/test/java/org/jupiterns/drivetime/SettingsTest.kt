@@ -55,21 +55,21 @@ class SettingsTest {
         assertEquals("", s.serverUrl)
         assertFalse("no server configured by default", s.hasServer)
         s.serverUrl = "https://example.com"
-        assertTrue(s.hasServer)
+        assertFalse("retired server stays inactive", s.hasServer)
     }
 
-    @Test fun isConfigured_requiresServerAndACredential() {
+    @Test fun isConfigured_staysFalseForOldPairing() {
         assertFalse(s.isConfigured)
         s.serverUrl = "https://example.com"
         assertFalse("URL alone is not configured", s.isConfigured)
         s.deviceToken = "tok"
-        assertTrue("URL + device token is configured", s.isConfigured)
+        assertFalse("old pairing cannot activate retired server", s.isConfigured)
     }
 
     @Test fun isConfigured_acceptsLegacyLogin() {
         s.serverUrl = "https://example.com"
         s.username = "u"; s.password = "p"
-        assertTrue("URL + legacy username/password still configures (migration)", s.isConfigured)
+        assertFalse("legacy login cannot activate retired server", s.isConfigured)
     }
 
     @Test fun authHeader_prefersBearerDeviceToken() {

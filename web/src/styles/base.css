@@ -1,0 +1,797 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: var(--bg);
+  background-image: var(--bg-grad);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  min-height: 100vh;
+}
+
+/* This is an app, not a document: nothing is selectable by default.
+   Scoping this to `.list` was not enough. A long press on a `user-select: none` node does
+   not end the gesture — Chromium (and the Android WebView) then reaches OUTWARD for the
+   nearest selectable text and highlights that instead, raising the magnifier. So holding a
+   Mileage row to select it still lit up the text beside it. The only way to stop the
+   gesture is to leave it nothing to grab: opt the whole document out, then opt text back in
+   where a user genuinely selects (real fields, and anything marked `data-selectable`, e.g.
+   a device token you want to copy). Keep this in step with lib/longpress.js's `selectstart`
+   guard — the CSS is the fix, that guard is the belt-and-braces. */
+html,
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  /* Kill the WebView's default tap highlight — a translucent blue wash it paints over
+     anything it deems clickable (our rows carry role=button + a click handler). On a tap
+     it blinks; on a long press it sits there for the whole hold, so selecting a drive
+     flashed blue before the row actually selected. The app draws its own press/selected
+     states. Inherited, so setting it at the root covers every element. Keyboard focus
+     still shows via :focus-visible below. */
+  -webkit-tap-highlight-color: transparent;
+}
+input,
+textarea,
+select,
+[contenteditable='true'],
+[data-selectable],
+[data-selectable] * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+/* ---- type ladder: one consistent heading scale app-wide ----
+   h1 page title · h2 section · h3 sub-section · .eyebrow overline label.
+   Every view/card reads from this so headers always look like headers. */
+h1,
+h2,
+h3,
+h4,
+h5 {
+  margin: 0;
+  line-height: 1.2;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+h1 {
+  font-size: var(--fs-26);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
+}
+h2 {
+  font-size: var(--fs-20);
+  font-weight: var(--fw-semibold);
+}
+h3 {
+  font-size: var(--fs-16);
+  font-weight: var(--fw-semibold);
+}
+h4 {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
+}
+/* overline / data-label style — small caps. The canonical LABEL look (column
+   headers, field + stat labels share it). Sits in the secondary tier so a label
+   never reads fainter than the data it heads. */
+.eyebrow {
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+
+/* standard page header used by every top-level view */
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-5);
+}
+.page-head .page-titles {
+  min-width: 0;
+}
+.page-sub {
+  margin: 5px 0 0;
+  font-size: var(--fs-13);
+  color: var(--text-mut);
+}
+/* on mobile the app's top bar already shows the active-tab title (the section name),
+   so a view's own page title is redundant — collapse it, keeping any action buttons in
+   the page-head. Mirrors how .ctxbar h1 is hidden on Drives/Mileage. */
+@media (max-width: 720px) {
+  .page-head {
+    margin-bottom: var(--sp-3);
+    justify-content: flex-end;
+  }
+  .page-head .page-titles {
+    display: none;
+  }
+}
+/* section header inside a view (a band of content below the page title) */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: var(--sp-6) 0 var(--sp-3);
+}
+.section-head:first-child {
+  margin-top: 0;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--accent-strong);
+}
+button {
+  font-family: inherit;
+}
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: var(--fs-14);
+}
+/* tabular numerals everywhere a stat is shown — Instrument sets these in the mono
+   face so speeds/times/distances read like a trip computer. Body copy stays UI. */
+.num,
+.stat,
+table,
+.tnum {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: -0.01em;
+}
+/* The top-of-page stat bars (Drives/Mileage/DriveDetail hero clusters + the Commute/
+   Places totals strips) read in Inter, not Barlow — a cleaner instrument readout. The
+   descendant rules override --font-num on the numerals inside; Inter keeps tabular figures. */
+.cluster,
+.totals {
+  font-family: var(--font-stat);
+}
+.cluster :is(.num, .stat, .tnum, .cbig),
+.totals :is(.num, .stat, .tnum, .cbig) {
+  font-family: var(--font-stat);
+  letter-spacing: 0;
+}
+.mut {
+  color: var(--text-mut);
+}
+.dim {
+  color: var(--text-dim);
+}
+.hide {
+  display: none !important;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+/* form controls (shared by components + inline usage) */
+.dt-input,
+.dt-select {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--r-sm);
+  padding: 9px 11px;
+  font-size: var(--fs-14);
+  width: 100%;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.dt-input::placeholder {
+  color: var(--text-mut);
+}
+.dt-input:focus,
+.dt-select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.dt-select {
+  cursor: pointer;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-mut) 50%),
+    linear-gradient(135deg, var(--text-mut) 50%, transparent 50%);
+  background-position: calc(100% - 16px) calc(50% - 2px), calc(100% - 11px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 30px;
+}
+
+/* focus visibility */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* leaflet: round the corners + theme its controls/attribution */
+.leaflet-container {
+  background: var(--surface-3);
+  font: inherit;
+}
+.leaflet-control-zoom a {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+.leaflet-bar {
+  border-color: var(--border) !important;
+  box-shadow: var(--sh-sm) !important;
+}
+.leaflet-control-attribution {
+  background: var(--map-overlay) !important;
+  color: var(--text-mut) !important;
+  backdrop-filter: blur(4px);
+}
+.leaflet-control-attribution a {
+  color: var(--text-dim) !important;
+}
+.leaflet-tooltip {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--sh-md);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+  padding: 4px 8px;
+}
+.leaflet-tooltip-top:before {
+  border-top-color: var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================================
+   SHARED REDESIGN PRIMITIVES (Instrument UX). Views compose these instead of
+   re-inventing a card/row/table each time, so density + touch targets stay
+   consistent app-wide. Rule of thumb: a *list* is one surface of hairline rows;
+   a *card* is reserved for one genuinely distinct object.
+   ============================================================================ */
+
+/* ---- compact context strip: title + controls in one ~44px line.
+   Replaces the tall .page-head (34px title + 20px margin) on scroll-heavy views.
+   Not sticky — the app's own top bar is already sticky; day dividers pin under it. */
+.ctxbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: var(--sp-1) 0;
+  margin-bottom: var(--sp-2);
+}
+.ctxbar h1 {
+  font-size: var(--fs-20);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+/* on mobile the section title lives in the top app bar, so the page's own title
+   collapses — the ctxbar keeps only its controls (or disappears if it had none) */
+@media (max-width: 720px) {
+  .ctxbar h1 {
+    display: none;
+  }
+  .ctxbar:empty,
+  .ctxbar:has(h1:only-child) {
+    display: none;
+  }
+  .ctxbar {
+    min-height: 0;
+  }
+}
+.ctxbar .spacer {
+  margin-left: auto;
+}
+
+/* ---- list container + hairline rows (rows over cards) ---- */
+/* D2 layered: no card border; separation from the warm tint step + a soft shadow.
+   Internal row dividers stay hairline var(--border). */
+.list {
+  background: var(--surface-1);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  box-shadow: var(--sh-sm);
+  overflow: hidden;
+}
+.list-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+}
+.list-row:last-child {
+  border-bottom: 0;
+}
+/* left accent rail on hover/active — the "this row is live" cue */
+.list-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+/* Hover states are gated on a real pointer. On a touch screen the WebView latches :hover onto
+   whatever you put your finger down on and only clears it on a completed tap elsewhere — so
+   flicking the list to scroll left the accent wash and the rail lit on the row you pushed off
+   from, which reads as "selected" when nothing is. Focus/active still light the rail, since
+   those are real states rather than a hover the compositor forgot about. */
+@media (hover: hover) {
+  .list-row:hover {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+  .list-row:hover::before {
+    opacity: 1;
+  }
+}
+.list-row:focus-visible::before,
+.list-row.active::before {
+  opacity: 1;
+}
+
+/* ---- multi-select: one look for both the Drives and Mileage lists ----
+   A leading round checkmark (Google-Photos style) appears when a list enters
+   select mode; the whole row is the tap target. Shared so both tabs are identical. */
+.selcheck {
+  flex: none;
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface-1);
+  display: inline-grid;
+  place-items: center;
+  color: transparent;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.selcheck::after {
+  content: '✓';
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+  line-height: 1;
+}
+.selcheck.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+/* a picked row — the same accent wash on both lists */
+.list-row.picked,
+.picked {
+  background: var(--accent-soft);
+}
+/* while selecting, kill the hover wash so it doesn't fight the picked state */
+.selecting .list-row:hover {
+  background: none;
+}
+.selecting .list-row.picked:hover {
+  background: var(--accent-soft);
+}
+
+/* ---- thin day/section divider — replaces the 48px sticky day band ---- */
+.day-divider {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 6px var(--sp-4);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(8px);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.day-divider .sum {
+  font-family: var(--font-num);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-mut);
+}
+
+/* ---- aligned label -> value grid (kills space-between kv gulfs) ---- */
+.kvgrid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--sp-4);
+}
+.kvgrid .k {
+  font-size: var(--fs-13);
+  color: var(--text-dim);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.kvgrid .v {
+  font-family: var(--font-num);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  text-align: left;
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+.kvgrid .v small {
+  font-family: var(--font-ui);
+  color: var(--text-mut);
+  font-weight: var(--fw-normal);
+}
+.kvgrid .k:last-of-type,
+.kvgrid .v:last-of-type {
+  border-bottom: 0;
+}
+
+/* ---- pill segmented tab strip (detail views) ---- */
+.tabstrip {
+  display: flex;
+  gap: 3px;
+  /* D2: segmented track reads by fill, not border */
+  background: var(--surface-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  padding: 3px;
+  margin-bottom: var(--sp-3);
+}
+.tabstrip button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-13);
+  padding: 8px 4px;
+  min-height: 40px;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.tabstrip button.on {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* ---- the scrim every dialog dims the page with ---- */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.5);
+  animation: scrim-in var(--dur) var(--ease);
+}
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+/* ---- flat-digital rounding pass ----
+   Round the shared container patterns used across views. These class names are
+   styled inside each view's scoped <style> but never set a radius there, so
+   these global rules add the rounding without fighting the cascade. */
+.rollup,
+.suggest,
+.headline,
+.panel,
+.custom input {
+  border-radius: var(--r-md);
+}
+/* containers whose children reach the edges must clip to the rounded corner */
+.list,
+.totals,
+.ledger {
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+/* pill controls */
+.ltag {
+  border-radius: var(--r-pill);
+}
+
+/* ---- shared list-page controls (Drives / Mileage / Places) ---- */
+.iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  /* D2: filled chip, not an outlined one */
+  border: 1px solid transparent;
+  background: var(--surface-3);
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 15px;
+  border-radius: var(--r-pill);
+}
+/* hover only where hover exists — on touch the state sticks after a tap */
+@media (hover: hover) {
+  .iconbtn:hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface-3));
+  }
+}
+.iconbtn.on {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.selhint {
+  font-size: var(--fs-12);
+}
+
+/* ---- instrument cluster: a hero readout over a row of secondary cells ----
+   Shared by Drives (Miles hero, tap-to-expand), Mileage (Claim $ hero, filter cells)
+   and DriveDetail (Distance hero, trip cells). Each view keeps only its own accent
+   (the header gradient, hero colour) + behaviour (Drives' chevron/expand, Mileage's
+   button cells) locally; this is the common skeleton. */
+.cluster {
+  /* E4: subtle amber accent glow behind the hero readout (Drives/Mileage/DriveDetail).
+     A view's own header tint (e.g. Mileage's green .clhead) layers on top. */
+  background: var(--hero-grad);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  box-shadow: var(--sh-md);
+  overflow: hidden;
+  margin-bottom: var(--sp-3);
+}
+.clhead {
+  padding: 13px var(--sp-4) 11px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+.clmain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.clk {
+  font-size: var(--fs-11);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+.clv {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+.cbig {
+  font-size: var(--fs-34);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.clv small {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-medium);
+  color: var(--text-mut);
+}
+.cgrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+.cg {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px var(--sp-3) 10px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: left;
+}
+.cg:first-child {
+  border-left: 0;
+}
+.cg .k {
+  font-size: var(--fs-11);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
+.cg .v {
+  font-size: var(--fs-16);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.cg .v small {
+  font-size: var(--fs-11);
+  font-weight: var(--fw-medium);
+  color: var(--text-mut);
+  margin-left: 1px;
+}
+@media (max-width: 400px) {
+  .cbig {
+    font-size: var(--fs-26);
+  }
+  .cg {
+    padding: var(--sp-2);
+  }
+}
+
+/* ── the cluster's drawer line ──
+   The rows unroll ABOVE this bar, so it is the drawer's bottom edge in both states — the same
+   line the live HUD's band and panel share (ActiveDriveBar).
+   No label and no chevron, deliberately: a bar whose only job is to be grabbed does not also
+   need to name the category the numbers behind it already name, nor to caption which way a
+   drawer goes. No rule above it either — the pill marks the edge, and the head's own gradient
+   runs into it, so the cluster reads as one object rather than a card with a strip bolted
+   underneath. A hint, not a component: the whole bar is the target, and the line never asks to
+   be the one you hit.
+   Unlike the HUD's band, this sits in a SCROLLING page, so it claims no drag — taking
+   touch-action here would make a dead zone the list won't scroll through. Tap only. */
+.cldrawer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 26px;
+  padding: 0 0 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.cldrawer i {
+  display: block;
+  width: 30px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--text-mut);
+  opacity: 0.45;
+  transition: opacity var(--dur-fast) var(--ease), width var(--dur-fast) var(--ease);
+}
+/* pressed: the pill stretches under the thumb rather than flipping a caret */
+.cldrawer:active i {
+  opacity: 0.8;
+  width: 40px;
+}
+@media (hover: hover) {
+  .cldrawer:hover i {
+    opacity: 0.8;
+  }
+}
+
+/* ============================================================================
+   THE WEB PAGE (desktop browsers only).
+   This app is phone-shaped: one column of full-width rows, which is right on a
+   phone and wrong on a 1400px monitor — a mobile row stretched to 1140px puts a
+   drive's departure time a hand-span away from its distance, and a page's summary
+   card becomes a letterbox with a number at each end. That is the "pulled apart"
+   look.
+
+   The fix is a real page at width: the list keeps a readable measure in the main
+   column, and the view's summary + filters — the things you consult rather than
+   scroll — move into a sticky rail beside it.
+
+   Mechanism: a view wraps its children in .webgrid > .web-rail + .web-main. Below
+   the breakpoint all three are `display: contents`, so they have no box and the
+   phone's DOM, layout and every rule that targets it are byte-for-byte what they
+   were. Order in the markup stays rail-then-main, which is the phone's order
+   (summary, filters, list) — the grid only *places* them side by side.
+
+   Gated on `pointer: fine` as well as width, so no touch device — phone, tablet,
+   the Android WebView — can reach this even in landscape. The app is left alone.
+   ============================================================================ */
+.webgrid,
+.web-main,
+.web-rail {
+  display: contents;
+}
+@media (min-width: 1024px) and (pointer: fine) {
+  .webgrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: var(--sp-5);
+    align-items: start;
+  }
+  .web-main {
+    display: block;
+    grid-column: 1;
+    min-width: 0;
+  }
+  /* the rail follows you down a long list — its whole job is to stay consultable.
+     Docks under the app bar (--header-h grows while a drive is running). */
+  .web-rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+    grid-column: 2;
+    min-width: 0;
+    position: sticky;
+    top: calc(var(--header-h, 56px) + var(--sp-5));
+  }
+  /* the rail stacks panels; each view's own margins would double the gap */
+  .web-rail > * {
+    margin-bottom: 0;
+  }
+  /* filters in the rail read as a panel, not as a bare row of icons floating on
+     the page background */
+  .web-rail .listtools {
+    padding: var(--sp-2);
+    background: var(--surface-1);
+    border-radius: var(--r-md);
+    box-shadow: var(--sh-sm);
+  }
+}
+
+/* loading skeleton shimmer */
+.shimmer {
+  display: inline-block;
+  height: 13px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}

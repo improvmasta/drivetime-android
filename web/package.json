@@ -1,0 +1,30 @@
+{
+  "name": "drivetime-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "drivetime dashboard — Vite + Svelte SPA",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node tests/segment.test.mjs && node tests/spikes.test.mjs && node tests/localseg.test.mjs && node tests/localmileage.test.mjs && node tests/labels.test.mjs && node tests/placelabel.test.mjs && node tests/geonames.test.mjs && node tests/rebuild.test.mjs && node tests/seal.test.mjs && node tests/sealmigrate.test.mjs && node tests/sealmerge.test.mjs && node tests/sealsplit.test.mjs && node tests/fixtrim.test.mjs && node tests/walkoff.test.mjs && node tests/outbox.test.mjs && node tests/lww.test.mjs && node tests/demotion.test.mjs && node tests/nativefix.test.mjs && node tests/triplocal.test.mjs && node tests/replica.test.mjs && node tests/bootstrap-purge.test.mjs && node tests/bootstrap-sync.test.mjs && node tests/dedup-overlap.test.mjs && node tests/dup-repair.test.mjs && node tests/declare.test.mjs && node tests/upgrade.test.mjs && node tests/rebootstrap.test.mjs && node tests/live.test.mjs && node tests/format.test.mjs && node tests/legs.test.mjs && node tests/markers.test.mjs && node tests/paint.test.mjs && node tests/tripscap.test.mjs && node tests/backup.test.mjs && node tests/tagrules.test.mjs && node tests/placesDerive.test.mjs && node tests/nearby.test.mjs && node tests/localmerge.test.mjs && node tests/health.test.mjs && node tests/notify.test.mjs && node tests/vehicles.test.mjs && node tests/liveness.test.mjs && node tests/tracking.test.mjs && node tests/pdf.test.mjs && node tests/manual.test.mjs && node tests/manual-rebuild.test.mjs"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "fake-indexeddb": "^6.2.5",
+    "svelte": "^5.19.0",
+    "vite": "^6.0.7",
+    "vite-plugin-pwa": "^1.3.0"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.2.8",
+    "@fontsource/barlow-semi-condensed": "^5.2.7",
+    "@fontsource/inter": "^5.2.8",
+    "@fontsource/manrope": "^5.2.8",
+    "chart.js": "^4.4.7",
+    "leaflet": "^1.9.4",
+    "qrcode": "^1.5.4",
+    "svelte-spa-router": "^4.0.1"
+  }
+}
