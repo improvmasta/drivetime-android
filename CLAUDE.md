@@ -392,3 +392,19 @@ neither script — the Vite dev server hot-reloads it.
   `STATE_CHANGED`, recipes). Mirrored in-app under Settings → Advanced → Automation.
 - `AGENTS.md` — the same instructions for non-Claude agents (keep in sync with this file).
 - Sibling repo: `drivetime/NOTIFICATIONS.md`, `BACKUP.md`, `AUTH.md`, `STANDALONE.md`.
+
+### Mock-ups and notes (Mock)
+
+Every mock-up is made in Mock (`/home/lindsay/mock`, https://mock.jupiterns.org, Home Only), never in this repo; Mock
+also keeps Lindsay's notes on this app's pages and mock-ups. `state` at session start shows the open notes and the
+mock-ups waiting or approved for this app.
+
+- Read the open notes first: `curl -s "http://127.0.0.1:8580/api/notes?app=<app>&state=open" | jq`. Reply on a note when
+  you take it up and when it is done (`POST /api/notes/<id>/replies` with `{"body": "...", "by": "claude"}` or `"codex"`),
+  then mark it done (`PATCH /api/notes/<id>` `{"state": "done"}`). He reopens what isn't.
+- A visual change gets a mock-up first: `POST /api/apps/<app>/mockups` `{"slug", "title", "live": "#/page", "by"}` makes
+  `mock/mockups/<app>/<slug>.html` from the app's styles; write it as one screen of the app (its own absolute paths;
+  each state a `data-state="Name"` section). Give him `https://mock.jupiterns.org/<app>/m/<slug>`.
+- Build only what he set to Approved (`GET /api/apps/<app>/mockups`: `state`, `decision`, plus that mock-up's notes);
+  after building, `PATCH /api/apps/<app>/mockups/<slug>` `{"state": "built"}`. Commit mock-ups in the mock repo.
+- An app not in Mock yet joins first: `mock/ARCHITECTURE.md` → "How an app joins".
